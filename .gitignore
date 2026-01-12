@@ -1,0 +1,40 @@
+# backend/.gitignore.prod
+# Plus restrictif
+
+# Environnements
+.env
+.env.local
+.env.production
+
+# Développement
+venv/
+.venv/
+.vscode/
+.idea/
+
+# Tests
+.coverage
+htmlcov/
+.pytest_cache/
+
+# Local
+db.sqlite3
+*.log
+*/
+
+# Sauf les dossiers de migrations
+!*/migrations/
+!*/migrations/*.py
+!*/migrations/__init__.py
+
+# Sauf les dossiers statics vides
+!static/
+!static/.gitkeep
+!media/
+!media/.gitkeep
+
+# Exclure le reste...
+*.pyc
+venv/
+.venv/
+.DS_Store
