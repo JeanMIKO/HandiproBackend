@@ -67,7 +67,7 @@ class CandidatureSerializer(serializers.ModelSerializer):
         model = Candidature
         fields = '__all__'
         read_only_fields = [
-            'id', 'professionnel', 'offre', 'date_candidature',
+            'id', 'professionnel', 'date_candidature',
             'date_modification', 'score_matching'
         ]
     

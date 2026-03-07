@@ -1,4 +1,4 @@
-from rest_framework import generics, permissions, status
+from rest_framework import generics, permissions, status, filters
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework_simplejwt.views import TokenRefreshView
@@ -7,6 +7,7 @@ from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied
 from django.utils import timezone
+from rest_framework.permissions import IsAdminUser
 from .models import User, ProfilHandicap, ProfilTherapeute, ProfilProfessionnel, PatientTherapeute
 from .serializers import (
     UserSerializer, RegisterSerializer, LoginSerializer,
@@ -14,6 +15,118 @@ from .serializers import (
     ProfilProfessionnelSerializer, PatientTherapeuteSerializer,
     ChangePasswordSerializer
 )
+
+from rest_framework import viewsets
+from django.db.models import Q
+
+from rest_framework.decorators import action
+from rest_framework.response import Response
+from django_filters.rest_framework import DjangoFilterBackend
+
+class UserListView(generics.ListAPIView):
+    """Vue pour lister les utilisateurs (admin uniquement)"""
+    serializer_class = UserSerializer
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def get_queryset(self):
+        queryset = User.objects.all()
+        
+        # Filtre par recherche
+        search = self.request.query_params.get('search', None)
+        if search:
+            queryset = queryset.filter(
+                Q(email__icontains=search) |
+                Q(username__icontains=search) |
+                Q(prenom__icontains=search) |
+                Q(nom__icontains=search)
+            )
+        
+        # Filtre par rôle
+        role = self.request.query_params.get('role', None)
+        if role:
+            queryset = queryset.filter(role=role)
+        
+        # Filtre par statut actif
+        is_active = self.request.query_params.get('is_active', None)
+        if is_active is not None:
+            is_active_bool = is_active.lower() == 'true'
+            queryset = queryset.filter(est_actif=is_active_bool)
+        
+        # Filtre par statut de validation
+        est_valide = self.request.query_params.get('est_valide', None)
+        if est_valide is not None:
+            est_valide_bool = est_valide.lower() == 'true'
+            queryset = queryset.filter(est_valide=est_valide_bool)
+        
+        return queryset.order_by('-date_inscription')
+
+
+class UserDetailView(generics.RetrieveUpdateAPIView):
+    """Vue pour gérer un utilisateur spécifique (admin uniquement)"""
+    serializer_class = UserSerializer
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    queryset = User.objects.all()
+    lookup_field = 'id'
+
+
+class UserViewSet(viewsets.ModelViewSet):
+    queryset = User.objects.all()
+    serializer_class = UserSerializer
+    permission_classes = [IsAdminUser]
+    filterset_fields = ['role', 'est_valide', 'est_actif']
+    search_fields = ['email', 'username', 'prenom', 'nom']
+
+
+class UpdateUserStatusView(APIView):
+    """Vue pour mettre à jour le statut d'un utilisateur"""
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def patch(self, request, user_id):
+        try:
+            user = User.objects.get(id=user_id)
+            is_active = request.data.get('is_active')
+            
+            if is_active is not None:
+                user.est_actif = is_active
+                user.save()
+                return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
+            else:
+                return Response(
+                    {'error': 'Le champ is_active est requis'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'Utilisateur non trouvé'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+
+class ValidateUserView(APIView):
+    """Vue pour valider un utilisateur"""
+    permission_classes = [permissions.IsAuthenticated, permissions.IsAdminUser]
+    
+    def patch(self, request, user_id):
+        try:
+            user = User.objects.get(id=user_id)
+            est_valide = request.data.get('est_valide')
+            
+            if est_valide is not None:
+                user.est_valide = est_valide
+                if est_valide:
+                    user.date_validation = timezone.now()
+                user.save()
+                return Response(UserSerializer(user).data, status=status.HTTP_200_OK)
+            else:
+                return Response(
+                    {'error': 'Le champ est_valide est requis'},
+                    status=status.HTTP_400_BAD_REQUEST
+                )
+        except User.DoesNotExist:
+            return Response(
+                {'error': 'Utilisateur non trouvé'},
+                status=status.HTTP_404_NOT_FOUND
+            )
 
 
 class RegisterView(generics.CreateAPIView):

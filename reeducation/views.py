@@ -1,7 +1,7 @@
 from rest_framework import generics, permissions, status, filters
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from rest_framework.exceptions import PermissionDenied  # ✅ AJOUTÉ
+from rest_framework.exceptions import PermissionDenied  
 from rest_framework.decorators import action
 from rest_framework.viewsets import ModelViewSet
 from django.db.models import Q, Count, Avg, Sum
@@ -21,15 +21,14 @@ from users.models import User
 class ProgrammeReeducationViewSet(ModelViewSet):
     serializer_class = ProgrammeReeducationSerializer
     permission_classes = [permissions.IsAuthenticated]
-    queryset = ProgrammeReeducation.objects.all()  # ✅ AJOUTÉ
+    queryset = ProgrammeReeducation.objects.all()  
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['titre', 'description', 'objectifs']
     ordering_fields = ['date_creation', 'niveau_difficulte', 'nombre_attributions']
     
     def get_queryset(self):
         user = self.request.user
-        queryset = super().get_queryset()  # ✅ MODIFIÉ
-        
+        queryset = super().get_queryset()  
         # Filtres selon le rôle
         if user.role == User.Role.THERAPEUTE:
             queryset = queryset.filter(
@@ -85,14 +84,14 @@ class ProgrammeReeducationViewSet(ModelViewSet):
 class ExerciceViewSet(ModelViewSet):
     serializer_class = ExerciceSerializer
     permission_classes = [permissions.IsAuthenticated]
-    queryset = Exercice.objects.all()  # ✅ AJOUTÉ
+    queryset = Exercice.objects.all() 
     filter_backends = [filters.SearchFilter, filters.OrderingFilter]
     search_fields = ['titre', 'description', 'instructions']
     ordering_fields = ['ordre_dans_programme', 'date_creation', 'nombre_realisations']
     
     def get_queryset(self):
         user = self.request.user
-        queryset = super().get_queryset()  # ✅ MODIFIÉ
+        queryset = super().get_queryset() 
         
         # Filtres selon le rôle
         if user.role == User.Role.THERAPEUTE:
@@ -137,11 +136,11 @@ class ExerciceViewSet(ModelViewSet):
 class AttributionProgrammeViewSet(ModelViewSet):
     serializer_class = AttributionProgrammeSerializer
     permission_classes = [permissions.IsAuthenticated]
-    queryset = AttributionProgramme.objects.all()  # ✅ AJOUTÉ
+    queryset = AttributionProgramme.objects.all()  
     
     def get_queryset(self):
         user = self.request.user
-        queryset = super().get_queryset()  # ✅ MODIFIÉ
+        queryset = super().get_queryset()  
         
         if user.role == User.Role.THERAPEUTE:
             return queryset.filter(
@@ -194,11 +193,11 @@ class AttributionProgrammeViewSet(ModelViewSet):
 class RealisationExerciceViewSet(ModelViewSet):
     serializer_class = RealisationExerciceSerializer
     permission_classes = [permissions.IsAuthenticated]
-    queryset = RealisationExercice.objects.all()  # ✅ AJOUTÉ
+    queryset = RealisationExercice.objects.all()  
     
     def get_queryset(self):
         user = self.request.user
-        queryset = super().get_queryset()  # ✅ MODIFIÉ
+        queryset = super().get_queryset() 
         
         if user.role == User.Role.PATIENT:
             return queryset.filter(patient=user)

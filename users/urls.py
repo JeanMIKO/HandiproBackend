@@ -5,8 +5,14 @@ from .views import (
     UserProfileView, ProfilHandicapView,
     ProfilTherapeuteView, ProfilProfessionnelView,
     ChangePasswordView, UserStatsView,
-    PatientTherapeuteListView, PatientTherapeuteDetailView
+    PatientTherapeuteListView, PatientTherapeuteDetailView,UserListView, UserDetailView, 
+    UpdateUserStatusView, ValidateUserView
 )
+from rest_framework.routers import DefaultRouter
+from .views import UserViewSet
+
+router = DefaultRouter()
+router.register(r'users', UserViewSet, basename='user')
 
 urlpatterns = [
     # Authentification
@@ -30,4 +36,11 @@ urlpatterns = [
     # Relations patient-thérapeute
     path('patient-therapeute/', PatientTherapeuteListView.as_view(), name='patient_therapeute_list'),
     path('patient-therapeute/<uuid:pk>/', PatientTherapeuteDetailView.as_view(), name='patient_therapeute_detail'),
-]
+
+    path('admin/users/', UserListView.as_view(), name='admin_user_list'),
+    path('admin/users/<uuid:user_id>/', UserDetailView.as_view(), name='admin_user_detail'),
+    path('admin/users/<uuid:user_id>/status/', UpdateUserStatusView.as_view(), name='update_user_status'),
+    path('admin/users/<uuid:user_id>/validate/', ValidateUserView.as_view(), name='validate_user'),
+    ]
+
+urlpatterns += router.urls
